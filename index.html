@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Word Packet" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#FF6B6B" />
+<title>Word Packet</title>
+
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%23FF6B6B'/><text x='90' y='128' text-anchor='middle' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='110' font-weight='900' fill='white'>%E2%98%85</text></svg>" />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23FF6B6B'/><text x='16' y='24' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='900' fill='white'>%E2%98%85</text></svg>" />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  html, body { margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Nunito', system-ui, sans-serif; min-height: 100vh; min-height: 100dvh; background: #FFF6E0; color: #2A2520; }
+  /* prevent double-tap zoom on iOS */
+  button { touch-action: manipulation; }
+</style>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"><div style="font-family:system-ui;padding:60px 20px;text-align:center;color:#6B5D4F">Loading…</div></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ---------- Icons (inline SVG, lucide-style) ----------
+const Icon = ({ size = 16, children, ...p }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>{children}</svg>
+);
+const Plus = (p) => <Icon {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+const Check = (p) => <Icon {...p}><polyline points="20 6 9 17 4 12"/></Icon>;
+const X = (p) => <Icon {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>;
+const ArrowRight = (p) => <Icon {...p}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></Icon>;
+const RotateCcw = (p) => <Icon {...p}><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></Icon>;
+const Trash2 = (p) => <Icon {...p}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></Icon>;
+const Edit2 = (p) => <Icon {...p}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></Icon>;
+const Star = (p) => <Icon {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></Icon>;
+const Sparkles = (p) => <Icon {...p}><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></Icon>;
+const Trophy = (p) => <Icon {...p}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></Icon>;
+const BookOpen = (p) => <Icon {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></Icon>;
+const Brain = (p) => <Icon {...p}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></Icon>;
+const Calculator = (p) => <Icon {...p}><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="13" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/><line x1="13" y1="18" x2="16" y2="18"/></Icon>;
+const Settings = (p) => <Icon {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></Icon>;
+
+// ---------- Data ----------
+const STORAGE_KEY = 'wordpacket_v1';
+
+const SEED = {
+  words: [
+    { id: 'w1', text: 'I' }, { id: 'w2', text: 'a' }, { id: 'w3', text: 'the' },
+    { id: 'w4', text: 'is' }, { id: 'w5', text: 'it' }, { id: 'w6', text: 'at' },
+    { id: 'w7', text: 'in' }, { id: 'w8', text: 'on' }, { id: 'w9', text: 'to' },
+    { id: 'w10', text: 'my' },
+    { id: 'w11', text: 'and' }, { id: 'w12', text: 'can' }, { id: 'w13', text: 'see' },
+    { id: 'w14', text: 'go' }, { id: 'w15', text: 'up' }, { id: 'w16', text: 'me' },
+    { id: 'w17', text: 'like' }, { id: 'w18', text: 'look' }, { id: 'w19', text: 'mum' },
+    { id: 'w20', text: 'dad' },
+    { id: 'w21', text: 'school' }, { id: 'w22', text: 'friend' }, { id: 'w23', text: 'play' },
+    { id: 'w24', text: 'big' }, { id: 'w25', text: 'little' }, { id: 'w26', text: 'you' },
+    { id: 'w27', text: 'are' }, { id: 'w28', text: 'was' }, { id: 'w29', text: 'said' },
+    { id: 'w30', text: 'here' },
+  ],
+  levels: [
+    { id: 'l1', name: 'Level 1', wordIds: ['w1','w2','w3','w4','w5','w6','w7','w8','w9','w10'] },
+    { id: 'l2', name: 'Level 2', wordIds: ['w3','w4','w11','w12','w13','w14','w15','w16','w17','w18','w19','w20'] },
+    { id: 'l3', name: 'Level 3', wordIds: ['w17','w18','w21','w22','w23','w24','w25','w26','w27','w28','w29','w30'] },
+  ],
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+function useData() {
+  const [data, setData] = useState(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) return JSON.parse(stored);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
+      return SEED;
+    } catch { return SEED; }
+  });
+
+  const save = useCallback((next) => {
+    setData(next);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (e) { console.error(e); }
+  }, []);
+
+  return { data, save };
+}
+
+// ---------- Frame & Header ----------
+const Frame = ({ children }) => (
+  <div className="min-h-screen w-full" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
+    <style>{`
+      :root {
+        --bg: #FFF6E0; --paper: #FFFCF2; --ink: #2A2520; --ink-soft: #6B5D4F;
+        --coral: #FF6B6B; --sun: #F4B400; --mint: #4FB477; --sky: #5AA9E6;
+        --plum: #8458B3; --line: #E8DCC0;
+      }
+      .ff-d { font-family: 'Fredoka', system-ui, sans-serif; }
+      .paper { background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
+      .btn {
+        font-family: 'Fredoka', sans-serif; font-weight: 600;
+        border: 2px solid var(--ink); border-radius: 14px;
+        box-shadow: 3px 3px 0 var(--ink);
+        transition: transform 80ms ease, box-shadow 80ms ease;
+        padding: 10px 18px; cursor: pointer;
+      }
+      .btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--ink); }
+      .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--ink); }
+      .tab {
+        font-family: 'Fredoka', sans-serif; font-weight: 600;
+        border: 2px solid var(--ink); padding: 10px 16px;
+        border-radius: 14px 14px 0 0; cursor: pointer;
+        background: var(--paper); position: relative; top: 2px;
+      }
+      .tab.active { background: var(--sun); box-shadow: 0 -3px 0 var(--ink) inset; }
+      .stamp {
+        display: inline-block; padding: 4px 12px;
+        border: 2px dashed var(--ink); border-radius: 999px;
+        font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 14px;
+        background: var(--paper);
+      }
+      .word-big {
+        font-family: 'Fredoka', sans-serif; font-weight: 700;
+        font-size: clamp(64px, 14vw, 140px); letter-spacing: 0.02em; line-height: 1;
+      }
+      .card-flip { perspective: 1000px; }
+      .card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.5s; transform-style: preserve-3d; }
+      .card-inner.flipped { transform: rotateY(180deg); }
+      .card-face { position: absolute; inset: 0; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 14px; }
+      .card-back { transform: rotateY(180deg); }
+      .confetti { animation: pop 0.6s ease-out; }
+      @keyframes pop { 0%{transform: scale(0.5); opacity: 0} 60%{transform: scale(1.15); opacity: 1} 100%{transform: scale(1); opacity: 1} }
+      .shake { animation: shake 0.4s; }
+      @keyframes shake { 0%,100%{transform: translateX(0)} 25%{transform: translateX(-8px)} 75%{transform: translateX(8px)} }
+      input.box, select.box {
+        font-family: 'Nunito', sans-serif; border: 2px solid var(--ink);
+        border-radius: 12px; padding: 8px 12px; background: var(--paper);
+        font-size: 16px; outline: none;
+      }
+      input.box:focus, select.box:focus { box-shadow: 3px 3px 0 var(--ink); }
+      .dotline { background-image: linear-gradient(90deg, var(--line) 50%, transparent 50%); background-size: 12px 2px; background-repeat: repeat-x; background-position: 0 50%; height: 2px; }
+    `}</style>
+    {children}
+  </div>
+);
+
+function Header({ tab, setTab }) {
+  const tabs = [
+    { id: 'practice', label: 'Words', icon: BookOpen },
+    { id: 'memory', label: 'Memory', icon: Brain },
+    { id: 'math', label: 'Math', icon: Calculator },
+    { id: 'manage', label: 'Edit', icon: Settings },
+  ];
+  return (
+    <div className="px-4 sm:px-8 pt-6 pb-0 max-w-5xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--coral)', border: '2px solid var(--ink)', boxShadow: '3px 3px 0 var(--ink)' }}>
+            <Sparkles size={22} color="#fff" />
+          </div>
+          <div>
+            <div className="ff-d text-2xl sm:text-3xl font-bold leading-none">Word Packet</div>
+            <div className="text-sm" style={{ color: 'var(--ink-soft)' }}>practice, play, learn</div>
+          </div>
+        </div>
+        <span className="stamp" style={{ background: 'var(--mint)', color: '#fff' }}>★ for kids</span>
+      </div>
+      <div className="flex gap-2 border-b-2 flex-wrap" style={{ borderColor: 'var(--ink)' }}>
+        {tabs.map(t => {
+          const I = t.icon;
+          return (
+            <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+              <span className="inline-flex items-center gap-2"><I size={16} />{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Practice ----------
+function Practice({ data }) {
+  const [levelId, setLevelId] = useState(data.levels[0]?.id);
+  const [showWord, setShowWord] = useState(true);
+  const [current, setCurrent] = useState(null);
+  const [stats, setStats] = useState({ right: 0, total: 0 });
+
+  const level = data.levels.find(l => l.id === levelId);
+  const words = useMemo(() =>
+    (level?.wordIds || []).map(id => data.words.find(w => w.id === id)).filter(Boolean),
+    [level, data]
+  );
+
+  const pickRandom = useCallback(() => {
+    if (!words.length) { setCurrent(null); return; }
+    let next = words[Math.floor(Math.random() * words.length)];
+    if (current && words.length > 1 && next.id === current.id) {
+      next = words[(words.indexOf(next) + 1) % words.length];
+    }
+    setCurrent(next);
+  }, [words, current]);
+
+  useEffect(() => { pickRandom(); }, [levelId, words.length]);
+
+  const mark = (correct) => {
+    setStats(s => ({ right: s.right + (correct ? 1 : 0), total: s.total + 1 }));
+    pickRandom();
+  };
+
+  return (
+    <div className="px-4 sm:px-8 py-6 max-w-5xl mx-auto">
+      <div className="paper p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <label className="ff-d font-semibold">Level:</label>
+          <select className="box" value={levelId} onChange={e => setLevelId(e.target.value)}>
+            {data.levels.map(l => <option key={l.id} value={l.id}>{l.name} ({l.wordIds.length})</option>)}
+          </select>
+          <label className="ff-d font-semibold ml-2 inline-flex items-center gap-2">
+            <input type="checkbox" checked={showWord} onChange={e => setShowWord(e.target.checked)} />
+            Show word
+          </label>
+          <div className="ml-auto stamp" style={{ background: 'var(--sky)', color: '#fff' }}>
+            {stats.right} / {stats.total}
+          </div>
+        </div>
+
+        <div className="dotline mb-6" />
+
+        {!current && (
+          <div className="ff-d text-center py-12 text-xl" style={{ color: 'var(--ink-soft)' }}>
+            This level has no words yet. Add some in the Edit tab!
+          </div>
+        )}
+
+        {current && (
+          <div className="text-center py-6">
+            <div className="word-big mb-8" style={{ color: 'var(--ink)' }}>
+              {showWord ? current.text : '★ ★ ★'}
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button className="btn ff-d text-lg" style={{ background: 'var(--mint)', color: '#fff' }} onClick={() => mark(true)}>
+                <span className="inline-flex items-center gap-2"><Check size={20} />Got it</span>
+              </button>
+              <button className="btn ff-d text-lg" style={{ background: 'var(--coral)', color: '#fff' }} onClick={() => mark(false)}>
+                <span className="inline-flex items-center gap-2"><X size={20} />Tricky</span>
+              </button>
+              <button className="btn ff-d text-lg" style={{ background: 'var(--paper)' }} onClick={pickRandom}>
+                <span className="inline-flex items-center gap-2">Next<ArrowRight size={20} /></span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Memory ----------
+function Memory({ data }) {
+  const [levelId, setLevelId] = useState(data.levels[0]?.id);
+  const [pairCount, setPairCount] = useState(6);
+  const [cards, setCards] = useState([]);
+  const [flipped, setFlipped] = useState([]);
+  const [matched, setMatched] = useState(new Set());
+  const [moves, setMoves] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  const level = data.levels.find(l => l.id === levelId);
+
+  const newGame = useCallback(() => {
+    const pool = (level?.wordIds || []).map(id => data.words.find(w => w.id === id)).filter(Boolean);
+    const n = Math.min(pairCount, pool.length);
+    const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, n);
+    const deck = [...picks, ...picks]
+      .map((w, i) => ({ key: `${w.id}-${i}`, wordId: w.id, text: w.text }))
+      .sort(() => Math.random() - 0.5);
+    setCards(deck);
+    setFlipped([]); setMatched(new Set()); setMoves(0); setBusy(false);
+  }, [level, data, pairCount]);
+
+  useEffect(() => { newGame(); }, [levelId, pairCount]);
+
+  const onFlip = (idx) => {
+    if (busy || flipped.includes(idx) || matched.has(idx) || flipped.length === 2) return;
+    const next = [...flipped, idx];
+    setFlipped(next);
+    if (next.length === 2) {
+      setMoves(m => m + 1);
+      const [a, b] = next;
+      if (cards[a].wordId === cards[b].wordId) {
+        setTimeout(() => { setMatched(prev => new Set([...prev, a, b])); setFlipped([]); }, 600);
+      } else {
+        setBusy(true);
+        setTimeout(() => { setFlipped([]); setBusy(false); }, 1100);
+      }
+    }
+  };
+
+  const won = cards.length > 0 && matched.size === cards.length;
+  const cols = cards.length <= 8 ? 4 : cards.length <= 16 ? 4 : 5;
+
+  return (
+    <div className="px-4 sm:px-8 py-6 max-w-5xl mx-auto">
+      <div className="paper p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <label className="ff-d font-semibold">Level:</label>
+          <select className="box" value={levelId} onChange={e => setLevelId(e.target.value)}>
+            {data.levels.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <label className="ff-d font-semibold">Pairs:</label>
+          <select className="box" value={pairCount} onChange={e => setPairCount(Number(e.target.value))}>
+            {[3, 4, 6, 8, 10].map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
+          <button className="btn ff-d" style={{ background: 'var(--sun)' }} onClick={newGame}>
+            <span className="inline-flex items-center gap-2"><RotateCcw size={16} />New game</span>
+          </button>
+          <div className="ml-auto stamp" style={{ background: 'var(--plum)', color: '#fff' }}>Moves: {moves}</div>
+        </div>
+
+        {won && (
+          <div className="paper text-center py-6 mb-4 confetti" style={{ background: 'var(--mint)', color: '#fff' }}>
+            <Trophy size={36} className="inline" />
+            <div className="ff-d text-3xl mt-2">You did it!</div>
+            <div className="ff-d text-lg">Finished in {moves} moves</div>
+          </div>
+        )}
+
+        <div className="grid gap-3 sm:gap-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          {cards.map((c, i) => {
+            const show = flipped.includes(i) || matched.has(i);
+            const isMatched = matched.has(i);
+            return (
+              <button key={c.key} className="card-flip" style={{ aspectRatio: '3/4', minHeight: 80 }} onClick={() => onFlip(i)}>
+                <div className={`card-inner ${show ? 'flipped' : ''}`}>
+                  <div className="card-face" style={{ background: 'var(--coral)', border: '2px solid var(--ink)', boxShadow: '3px 3px 0 var(--ink)' }}>
+                    <Star size={32} color="#fff" />
+                  </div>
+                  <div className="card-face card-back ff-d" style={{
+                    background: isMatched ? 'var(--mint)' : 'var(--sun)',
+                    border: '2px solid var(--ink)',
+                    boxShadow: '3px 3px 0 var(--ink)',
+                    color: isMatched ? '#fff' : 'var(--ink)',
+                    fontSize: 'clamp(18px, 4vw, 32px)',
+                    fontWeight: 700, padding: 8, textAlign: 'center',
+                  }}>{c.text}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Math ----------
+function genProblem(selectedOp) {
+  const op = selectedOp === 'mix' ? (Math.random() < 0.5 ? '+' : '-') : selectedOp;
+  let a, b, answer, tries = 0;
+  do {
+    a = 1 + Math.floor(Math.random() * 9);
+    b = 1 + Math.floor(Math.random() * 9);
+    answer = op === '+' ? a + b : a - b;
+    tries++;
+  } while ((answer < 1 || answer > 9) && tries < 50);
+  return { a, b, op, answer };
+}
+
+function genOptions(answer, count) {
+  const set = new Set([answer]);
+  while (set.size < count) set.add(1 + Math.floor(Math.random() * 9));
+  return [...set].sort(() => Math.random() - 0.5);
+}
+
+function MathGame() {
+  const [mode, setMode] = useState('easy');
+  const [op, setOp] = useState('mix');
+  const [problem, setProblem] = useState(null);
+  const [options, setOptions] = useState([]);
+  const [feedback, setFeedback] = useState(null);
+  const [picked, setPicked] = useState(null);
+  const [score, setScore] = useState({ right: 0, total: 0 });
+  const [attemptedThis, setAttemptedThis] = useState(false);
+
+  const newProblem = useCallback(() => {
+    const p = genProblem(op);
+    setProblem(p);
+    setOptions(mode === 'hard' ? [1,2,3,4,5,6,7,8,9] : genOptions(p.answer, 4));
+    setFeedback(null); setPicked(null); setAttemptedThis(false);
+  }, [mode, op]);
+
+  useEffect(() => { newProblem(); }, [mode, op]);
+
+  const onPick = (n) => {
+    if (feedback === 'right' || !problem) return;
+    setPicked(n);
+    if (n === problem.answer) {
+      setFeedback('right');
+      setScore(s => ({ right: s.right + 1, total: s.total + (attemptedThis ? 0 : 1) }));
+      setTimeout(newProblem, 2000);
+    } else {
+      setFeedback('wrong');
+      if (!attemptedThis) { setScore(s => ({ ...s, total: s.total + 1 })); setAttemptedThis(true); }
+      setTimeout(() => { setFeedback(null); setPicked(null); }, 700);
+    }
+  };
+
+  const colorFor = (n) => {
+    if (picked === n && feedback === 'right') return { background: 'var(--mint)', color: '#fff' };
+    if (picked === n && feedback === 'wrong') return { background: 'var(--coral)', color: '#fff' };
+    return { background: 'var(--sun)', color: 'var(--ink)' };
+  };
+
+  if (!problem) return null;
+
+  return (
+    <div className="px-4 sm:px-8 py-6 max-w-5xl mx-auto">
+      <div className="paper p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <div className="flex gap-1">
+            <button className="btn ff-d text-sm" style={{ background: mode === 'easy' ? 'var(--sun)' : 'var(--paper)' }} onClick={() => setMode('easy')}>4 options</button>
+            <button className="btn ff-d text-sm" style={{ background: mode === 'hard' ? 'var(--sun)' : 'var(--paper)' }} onClick={() => setMode('hard')}>1–9 keypad</button>
+          </div>
+          <div className="flex gap-1">
+            {[{id:'+',label:'+'},{id:'-',label:'−'},{id:'mix',label:'+ −'}].map(o => (
+              <button key={o.id} className="btn ff-d text-sm" style={{ background: op === o.id ? 'var(--sky)' : 'var(--paper)', color: op === o.id ? '#fff' : 'var(--ink)' }} onClick={() => setOp(o.id)}>{o.label}</button>
+            ))}
+          </div>
+          <div className="ml-auto stamp" style={{ background: 'var(--mint)', color: '#fff' }}>{score.right} / {score.total}</div>
+        </div>
+
+        <div className="dotline mb-6" />
+
+        <div className="text-center py-4">
+          <div className={`word-big mb-8 ${feedback === 'wrong' ? 'shake' : feedback === 'right' ? 'confetti' : ''}`}
+               style={{ color: feedback === 'right' ? 'var(--mint)' : feedback === 'wrong' ? 'var(--coral)' : 'var(--ink)' }}>
+            {problem.a} {problem.op === '+' ? '+' : '−'} {problem.b} = {feedback === 'right' ? problem.answer : '?'}
+          </div>
+
+          {mode === 'easy' ? (
+            <div className="flex justify-center gap-3 flex-wrap">
+              {options.map(n => (
+                <button key={n} className="btn ff-d" style={{ ...colorFor(n), fontSize: 36, padding: '20px 28px', minWidth: 80 }} onClick={() => onPick(n)}>{n}</button>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-3 max-w-sm mx-auto">
+              {options.map(n => (
+                <button key={n} className="btn ff-d" style={{ ...colorFor(n), fontSize: 36, aspectRatio: '1' }} onClick={() => onPick(n)}>{n}</button>
+              ))}
+            </div>
+          )}
+
+          <button className="btn ff-d mt-6" style={{ background: 'var(--paper)' }} onClick={newProblem}>
+            <span className="inline-flex items-center gap-2">Next<ArrowRight size={16} /></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Manage ----------
+function Manage({ data, save }) {
+  const [editingLevel, setEditingLevel] = useState(null);
+  const [newWord, setNewWord] = useState('');
+  const [newLevelName, setNewLevelName] = useState('');
+  const [addToLevel, setAddToLevel] = useState(data.levels[0]?.id || '');
+
+  const addWord = () => {
+    const text = newWord.trim();
+    if (!text) return;
+    const id = 'w_' + uid();
+    const next = { ...data, words: [...data.words, { id, text }] };
+    if (addToLevel) next.levels = next.levels.map(l => l.id === addToLevel ? { ...l, wordIds: [...l.wordIds, id] } : l);
+    save(next);
+    setNewWord('');
+  };
+
+  const deleteWord = (wid) => {
+    if (!confirm('Delete this word from everywhere?')) return;
+    save({
+      words: data.words.filter(w => w.id !== wid),
+      levels: data.levels.map(l => ({ ...l, wordIds: l.wordIds.filter(id => id !== wid) })),
+    });
+  };
+
+  const removeFromLevel = (lid, wid) => {
+    save({ ...data, levels: data.levels.map(l => l.id === lid ? { ...l, wordIds: l.wordIds.filter(id => id !== wid) } : l) });
+  };
+
+  const toggleWordInLevel = (lid, wid) => {
+    save({ ...data, levels: data.levels.map(l => {
+      if (l.id !== lid) return l;
+      return { ...l, wordIds: l.wordIds.includes(wid) ? l.wordIds.filter(x => x !== wid) : [...l.wordIds, wid] };
+    }) });
+  };
+
+  const addLevel = () => {
+    const name = newLevelName.trim();
+    if (!name) return;
+    save({ ...data, levels: [...data.levels, { id: 'l_' + uid(), name, wordIds: [] }] });
+    setNewLevelName('');
+  };
+
+  const deleteLevel = (lid) => {
+    if (!confirm('Delete this level?')) return;
+    save({ ...data, levels: data.levels.filter(l => l.id !== lid) });
+  };
+
+  const renameLevel = (lid, name) => {
+    save({ ...data, levels: data.levels.map(l => l.id === lid ? { ...l, name } : l) });
+  };
+
+  const resetAll = () => {
+    if (!confirm('Reset everything to the starter words?')) return;
+    save(SEED);
+  };
+
+  return (
+    <div className="px-4 sm:px-8 py-6 max-w-5xl mx-auto space-y-6">
+      <div className="paper p-4 sm:p-6">
+        <div className="ff-d text-xl font-bold mb-3">Add a word</div>
+        <div className="flex flex-wrap gap-2 items-center">
+          <input className="box" placeholder="new word" value={newWord} onChange={e => setNewWord(e.target.value)} onKeyDown={e => e.key === 'Enter' && addWord()} />
+          <select className="box" value={addToLevel} onChange={e => setAddToLevel(e.target.value)}>
+            <option value="">(no level)</option>
+            {data.levels.map(l => <option key={l.id} value={l.id}>add to {l.name}</option>)}
+          </select>
+          <button className="btn ff-d" style={{ background: 'var(--mint)', color: '#fff' }} onClick={addWord}>
+            <span className="inline-flex items-center gap-2"><Plus size={16} />Add</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="paper p-4 sm:p-6">
+        <div className="flex items-center justify-between mb-3">
+          <div className="ff-d text-xl font-bold">Levels</div>
+          <button className="btn ff-d text-sm" style={{ background: 'var(--paper)' }} onClick={resetAll}>
+            <span className="inline-flex items-center gap-2"><RotateCcw size={14} />Reset all</span>
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {data.levels.map(l => (
+            <div key={l.id} className="border-2 rounded-2xl p-3" style={{ borderColor: 'var(--ink)' }}>
+              <div className="flex items-center gap-2 mb-2">
+                {editingLevel === l.id ? (
+                  <input className="box" value={l.name} onChange={e => renameLevel(l.id, e.target.value)} onBlur={() => setEditingLevel(null)} onKeyDown={e => e.key === 'Enter' && setEditingLevel(null)} autoFocus />
+                ) : (
+                  <div className="ff-d text-lg font-bold">{l.name}</div>
+                )}
+                <button className="btn ff-d text-sm py-1" style={{ background: 'var(--paper)' }} onClick={() => setEditingLevel(editingLevel === l.id ? null : l.id)}>
+                  <Edit2 size={14} />
+                </button>
+                <span className="stamp text-xs">{l.wordIds.length} words</span>
+                <button className="btn ff-d text-sm py-1 ml-auto" style={{ background: 'var(--coral)', color: '#fff' }} onClick={() => deleteLevel(l.id)}>
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {l.wordIds.map(wid => {
+                  const w = data.words.find(x => x.id === wid);
+                  if (!w) return null;
+                  return (
+                    <span key={wid} className="ff-d inline-flex items-center gap-1 px-3 py-1 rounded-full" style={{ background: 'var(--sun)', border: '2px solid var(--ink)' }}>
+                      {w.text}
+                      <button onClick={() => removeFromLevel(l.id, wid)} className="opacity-60 hover:opacity-100"><X size={14} /></button>
+                    </span>
+                  );
+                })}
+              </div>
+              <details>
+                <summary className="text-sm cursor-pointer" style={{ color: 'var(--ink-soft)' }}>+ add existing words</summary>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {data.words.filter(w => !l.wordIds.includes(w.id)).map(w => (
+                    <button key={w.id} className="ff-d text-sm px-3 py-1 rounded-full" style={{ background: 'var(--paper)', border: '2px dashed var(--ink)' }} onClick={() => toggleWordInLevel(l.id, w.id)}>
+                      + {w.text}
+                    </button>
+                  ))}
+                  {data.words.filter(w => !l.wordIds.includes(w.id)).length === 0 && (
+                    <span className="text-sm" style={{ color: 'var(--ink-soft)' }}>all words are already in this level</span>
+                  )}
+                </div>
+              </details>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex gap-2 items-center mt-4">
+          <input className="box" placeholder="new level name" value={newLevelName} onChange={e => setNewLevelName(e.target.value)} onKeyDown={e => e.key === 'Enter' && addLevel()} />
+          <button className="btn ff-d" style={{ background: 'var(--sky)', color: '#fff' }} onClick={addLevel}>
+            <span className="inline-flex items-center gap-2"><Plus size={16} />New level</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="paper p-4 sm:p-6">
+        <div className="ff-d text-xl font-bold mb-3">All words ({data.words.length})</div>
+        <div className="flex flex-wrap gap-2">
+          {data.words.map(w => (
+            <span key={w.id} className="ff-d inline-flex items-center gap-1 px-3 py-1 rounded-full" style={{ background: 'var(--paper)', border: '2px solid var(--ink)' }}>
+              {w.text}
+              <button onClick={() => deleteWord(w.id)} className="opacity-60 hover:opacity-100"><Trash2 size={12} /></button>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- App ----------
+function App() {
+  const { data, save } = useData();
+  const [tab, setTab] = useState('practice');
+
+  if (!data) return <Frame><div className="ff-d text-center pt-20 text-2xl">Loading…</div></Frame>;
+
+  return (
+    <Frame>
+      <Header tab={tab} setTab={setTab} />
+      {tab === 'practice' && <Practice data={data} />}
+      {tab === 'memory' && <Memory data={data} />}
+      {tab === 'math' && <MathGame />}
+      {tab === 'manage' && <Manage data={data} save={save} />}
+    </Frame>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
